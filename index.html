@@ -4,16 +4,180 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Movie Tier List</title>
-<link rel="stylesheet" href="index.css">
+<style>
+  :root{
+    --bg:#1f1f1f;
+    --board:#222;
+    --label-w:120px;
+    --row-h:80px;
+    --poster-h:90px;        /* normal drawer size */
+    --poster-h-small:60px;  /* small square size when in tier */
+    --a:#ff5c5c;
+    --b:#ffa661;
+    --c:#ffe164;
+    --d:#c9ff64;
+    --e:#a7ffb7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+  
+  @media (max-width: 768px) {
+    html, body {overflow: visible;overflow-x: hidden;}
+  }
+  .wrap{height:100%;display:flex;flex-direction:column;padding:10px;gap:10px;}
+  .board{
+    height: 450px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    background:var(--board);
+    border-radius:8px;
+    padding:6px;
+    overflow: hidden;
+  }
+  .tier{
+    height: var(--row-h);
+    display:grid;
+    grid-template-columns:var(--label-w) 1fr;
+    gap:6px;
+  }
+  .label{
+    border-radius:8px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    text-transform:uppercase;
+    font-size:14px;
+  }
+  .label small{font-size:11px}
+  .dropzone{
+    background:#1a1a1a;
+    border-radius:8px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    align-content:flex-start;
+    padding:4px;
+    overflow:hidden;
+    height: 100%;
+  }
+  .drawer{
+    height:120px;
+    display:flex;
+    gap:6px;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    background:#262626;
+    border-radius:8px;
+    padding:6px;
+    border: 2px dashed #555;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+  }
+  .drawer:hover {border-color: #888;background: #2b2b2b;}
+  .drawer #emptyMessage {
+    position: absolute;top: 50%;left: 50%;transform: translate(-50%, -50%);
+    display: flex;flex-direction: column;align-items: center;justify-content: center;
+    text-align: center;color: #888;font-size: 14px;pointer-events: none;
+  }
+  .drawer.drag-over{border-color: #4caf50;background: #2a3a2a;}
+
+  /* Buttons toolbar */
+  .toolbar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #333;
+    color: #fff;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    min-width: 130px;
+    justify-content: center;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+  }
+  button svg {width: 20px;height: 20px;stroke: currentColor;}
+  button:hover {background: #444;transform: translateY(-2px);}
+  button:active {transform: scale(0.95);}
+
+  @media (max-width: 768px) {
+    html, body {overflow-y: auto;}
+    .wrap{padding: 8px;gap: 8px;min-height: 100vh;}
+    .board{height: auto;min-height: 500px;}
+    :root{--label-w: 100px;--row-h: 90px;--poster-h: 75px;--poster-h-small: 60px;}
+    .tier{height: var(--row-h);}
+    .drawer{height: 130px;}
+  }
+
+  @media (max-width: 480px) {
+    :root{--label-w: 90px;--row-h: 85px;--poster-h: 70px;--poster-h-small: 55px;}
+    .wrap{padding: 6px;}
+    .board{min-height: 480px;}
+  }
+
+  .poster{
+    height:var(--poster-h);
+    aspect-ratio:2/3;
+    background:#444;
+    border-radius:6px;
+    overflow:hidden;
+    cursor:grab;
+    flex:0 0 auto;
+    transition:all 0.2s ease;
+    position: relative;
+  }
+  .poster img{width:100%;height:100%;object-fit:cover;}
+  .in-tier{
+    height:var(--poster-h-small) !important;
+    width:var(--poster-h-small) !important;
+    aspect-ratio:1/1 !important;
+    flex: 0 0 auto;
+  }
+  .delete-btn {
+    position: absolute;
+    top: 2px;right: 2px;
+    background: rgba(0,0,0,0.7);
+    color: #fff;border: none;
+    border-radius: 50%;
+    width: 20px;height: 20px;
+    font-size: 14px;line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .poster:hover .delete-btn {opacity: 1;}
+
+  .A{background:var(--a)} 
+  .B{background:var(--b)} 
+  .C{background:var(--c);color:#222} 
+  .D{background:var(--d);color:#222} 
+  .E{background:var(--e);color:#222}
+  .ghost{opacity:0.5;}
+</style>
 </head>
 <body>
   <div class="wrap" id="captureArea">
     <div class="board" id="board">
-      <div class="tier"><div class="label A">CARRER BEST<br></div><div class="dropzone" data-tier="A"></div></div>
-      <div class="tier"><div class="label B">SUPER<br></div><div class="dropzone" data-tier="B"></div></div>
-      <div class="tier"><div class="label C">AVERAGE<br></div><div class="dropzone" data-tier="C"></div></div>
-      <div class="tier"><div class="label D">CLASSIC<br></div><div class="dropzone" data-tier="D"></div></div>
-      <div class="tier"><div class="label E">DISASTER<br></div><div class="dropzone" data-tier="E"></div></div>
+      <div class="tier"><div class="label A">CARRER BEST</div><div class="dropzone" data-tier="A"></div></div>
+      <div class="tier"><div class="label B">SUPER</div><div class="dropzone" data-tier="B"></div></div>
+      <div class="tier"><div class="label C">AVERAGE</div><div class="dropzone" data-tier="C"></div></div>
+      <div class="tier"><div class="label D">BORE</div><div class="dropzone" data-tier="D"></div></div>
+      <div class="tier"><div class="label E">DISASTER</div><div class="dropzone" data-tier="E"></div></div>
     </div>
     <div class="drawer" id="drawer">
       <div id="emptyMessage">
@@ -28,17 +192,30 @@
     </div>
     <div class="toolbar">
       <input type="file" id="fileInput" multiple accept="image/*" style="display: none;">
-      <button id="resetBtn">Reset</button>
-      <button id="exportBtn">Export PNG</button>
+
+      <button id="resetBtn">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v6h6M20 20v-6h-6M4 10a8 8 0 0116 0 8 8 0 01-16 0z" />
+        </svg>
+        Reset
+      </button>
+
+      <button id="exportBtn">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11V3m0 8l-3-3m3 3l3-3M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4M16 11h5M3 11h5" />
+        </svg>
+        Export
+      </button>
     </div>
   </div>
+
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script>
     const drawer=document.getElementById('drawer');
     const zones=document.querySelectorAll('.dropzone');
     const fileInput=document.getElementById('fileInput');
     const emptyMessage=document.getElementById('emptyMessage');
-    
+
     function makePoster(src){
       const p=document.createElement('div');
       p.className='poster';
@@ -46,93 +223,66 @@
       const img=document.createElement('img');
       img.src=src;
       p.appendChild(img);
-      
+
+      // Delete button
+      const del=document.createElement('button');
+      del.className='delete-btn';
+      del.innerHTML='×';
+      del.onclick=(e)=>{
+        e.stopPropagation();
+        p.remove();
+        if(document.querySelectorAll('.poster').length===0){
+          emptyMessage.style.display='flex';
+        }
+      };
+      p.appendChild(del);
+
       p.addEventListener('dragstart',e=>{
         e.dataTransfer.setData('text/plain','poster');
         p.classList.add('ghost');
       });
-      
-      p.addEventListener('dragend',()=>{
-        p.classList.remove('ghost');
+      p.addEventListener('dragend',()=>{p.classList.remove('ghost');});
+
+      // Touch support
+      let touchStartPos=null;let isDragging=false;
+      p.addEventListener('touchstart', e=>{
+        touchStartPos={x:e.touches[0].clientX,y:e.touches[0].clientY};isDragging=false;
       });
-      
-      // Touch support for mobile drag and drop
-      let touchStartPos = null;
-      let isDragging = false;
-      
-      p.addEventListener('touchstart', e => {
-        touchStartPos = {
-          x: e.touches[0].clientX,
-          y: e.touches[0].clientY
-        };
-        isDragging = false;
-      });
-      
-      p.addEventListener('touchmove', e => {
-        if (!touchStartPos) return;
-        
-        const touch = e.touches[0];
-        const deltaX = Math.abs(touch.clientX - touchStartPos.x);
-        const deltaY = Math.abs(touch.clientY - touchStartPos.y);
-        
-        if (deltaX > 10 || deltaY > 10) {
-          isDragging = true;
-          e.preventDefault();
-          
-          // Visual feedback
-          p.style.opacity = '0.7';
-          p.style.transform = 'scale(0.9)';
+      p.addEventListener('touchmove', e=>{
+        if(!touchStartPos) return;
+        const touch=e.touches[0];
+        const deltaX=Math.abs(touch.clientX-touchStartPos.x);
+        const deltaY=Math.abs(touch.clientY-touchStartPos.y);
+        if(deltaX>10||deltaY>10){
+          isDragging=true;e.preventDefault();
+          p.style.opacity='0.7';p.style.transform='scale(0.9)';
         }
       });
-      
-      p.addEventListener('touchend', e => {
-        if (isDragging) {
+      p.addEventListener('touchend', e=>{
+        if(isDragging){
           e.preventDefault();
-          
-          // Reset visual state
-          p.style.opacity = '';
-          p.style.transform = '';
-          
-          const touch = e.changedTouches[0];
-          const elementBelow = document.elementFromPoint(touch.clientX, touch.clientY);
-          const dropzone = elementBelow?.closest('.dropzone');
-          const drawerElement = elementBelow?.closest('.drawer');
-          
-          if (dropzone && dropzone !== p.parentNode) {
-            dropzone.appendChild(p);
-            p.classList.add('in-tier');
-          } else if (drawerElement && drawerElement !== p.parentNode) {
-            drawer.appendChild(p);
-            p.classList.remove('in-tier');
-          }
+          p.style.opacity='';p.style.transform='';
+          const touch=e.changedTouches[0];
+          const elementBelow=document.elementFromPoint(touch.clientX,touch.clientY);
+          const dropzone=elementBelow?.closest('.dropzone');
+          const drawerElement=elementBelow?.closest('.drawer');
+          if(dropzone&&dropzone!==p.parentNode){dropzone.appendChild(p);p.classList.add('in-tier');}
+          else if(drawerElement&&drawerElement!==p.parentNode){drawer.appendChild(p);p.classList.remove('in-tier');}
         }
-        
-        touchStartPos = null;
-        isDragging = false;
+        touchStartPos=null;isDragging=false;
       });
-      
       return p;
     }
-    
-    // File upload handling
+
+    // Upload click
     drawer.addEventListener('click',e=>{
-      if(e.target === drawer || e.target === emptyMessage){
-        fileInput.click();
-      }
+      if(e.target===drawer||e.target===emptyMessage){fileInput.click();}
     });
-    
     drawer.addEventListener('touchend',e=>{
-      if(e.target === drawer || e.target === emptyMessage){
-        e.preventDefault();
-        fileInput.click();
-      }
+      if(e.target===drawer||e.target===emptyMessage){e.preventDefault();fileInput.click();}
     });
-    
     function handleFiles(files){
-      if(files.length>0){
-        emptyMessage.style.display='none';
-      }
-      
+      if(files.length>0){emptyMessage.style.display='none';}
       Array.from(files).forEach(file=>{
         if(file.type.startsWith('image/')){
           const reader=new FileReader();
@@ -144,107 +294,47 @@
         }
       });
     }
-    
-    fileInput.addEventListener('change',e=>{
-      handleFiles(e.target.files);
-    });
-    
+    fileInput.addEventListener('change',e=>{handleFiles(e.target.files);});
+
     drawer.addEventListener('dragover',e=>{
-      e.preventDefault();
-      e.stopPropagation();
-      
-      if(e.dataTransfer.types.includes('Files')){
-        drawer.classList.add('drag-over');
-      }
+      e.preventDefault();e.stopPropagation();
+      if(e.dataTransfer.types.includes('Files')){drawer.classList.add('drag-over');}
     });
-    
-    drawer.addEventListener('dragleave',e=>{
-      e.preventDefault();
-      e.stopPropagation();
-      drawer.classList.remove('drag-over');
-    });
-    
+    drawer.addEventListener('dragleave',e=>{e.preventDefault();e.stopPropagation();drawer.classList.remove('drag-over');});
     drawer.addEventListener('drop',e=>{
-      e.preventDefault();
-      e.stopPropagation();
-      drawer.classList.remove('drag-over');
-      
-      if(e.dataTransfer.files.length > 0){
-        handleFiles(e.dataTransfer.files);
-        return;
-      }
-      
+      e.preventDefault();e.stopPropagation();drawer.classList.remove('drag-over');
+      if(e.dataTransfer.files.length>0){handleFiles(e.dataTransfer.files);return;}
       const dragged=document.querySelector('.poster.ghost');
-      if(dragged){
-        drawer.appendChild(dragged);
-        dragged.classList.remove('ghost');
-        dragged.classList.remove('in-tier');
-      }
+      if(dragged){drawer.appendChild(dragged);dragged.classList.remove('ghost','in-tier');}
     });
-    
+
     zones.forEach(z=>{
-      z.addEventListener('dragover',e=>{
-        e.preventDefault();
-        if(!e.dataTransfer.types.includes('Files')){
-          z.style.background = '#2a2a2a';
-        }
-      });
-      
-      z.addEventListener('dragleave',()=>{
-        z.style.background = '#1a1a1a';
-      });
-      
+      z.addEventListener('dragover',e=>{e.preventDefault();if(!e.dataTransfer.types.includes('Files')){z.style.background='#2a2a2a';}});
+      z.addEventListener('dragleave',()=>{z.style.background='#1a1a1a';});
       z.addEventListener('drop',e=>{
-        e.preventDefault();
-        z.style.background = '#1a1a1a';
+        e.preventDefault();z.style.background='#1a1a1a';
         const dragged=document.querySelector('.poster.ghost');
-        if(dragged){
-          z.appendChild(dragged);
-          dragged.classList.remove('ghost');
-          dragged.classList.add('in-tier');
-        }
+        if(dragged){z.appendChild(dragged);dragged.classList.remove('ghost');dragged.classList.add('in-tier');}
       });
     });
-    
+
     document.getElementById('resetBtn').onclick=()=>{
-      document.querySelectorAll('.poster').forEach(p=>{
-        drawer.appendChild(p);
-        p.classList.remove('in-tier');
-      });
-      if(drawer.querySelectorAll('.poster').length === 0) {
-        emptyMessage.style.display='flex';
-      }
+      document.querySelectorAll('.poster').forEach(p=>{drawer.appendChild(p);p.classList.remove('in-tier');});
+      if(drawer.querySelectorAll('.poster').length===0){emptyMessage.style.display='flex';}
     };
-    
+
     document.getElementById('exportBtn').onclick=async()=>{
       const capture=document.getElementById('captureArea');
       const drawerEl=document.querySelector('.drawer');
       const toolbarEl=document.querySelector('.toolbar');
-      
-      drawerEl.style.display='none';
-      toolbarEl.style.display='none';
-      
+      drawerEl.style.display='none';toolbarEl.style.display='none';
       await new Promise(r=>setTimeout(r,100));
-      
-      try {
-        const canvas=await html2canvas(capture,{
-          backgroundColor:'#1f1f1f',
-          useCORS:true,
-          scale:2,
-          logging:false
-        });
-        
+      try{
+        const canvas=await html2canvas(capture,{backgroundColor:'#1f1f1f',useCORS:true,scale:2,logging:false});
         const link=document.createElement('a');
-        link.download='tier-list.png';
-        link.href=canvas.toDataURL('image/png');
-        link.click();
-      } catch(e) {
-        console.error('Export failed:', e);
-        alert('Export failed. Please try again.');
-      }
-      
-      drawerEl.style.display='';
-      toolbarEl.style.display='';
+        link.download='tier-list.png';link.href=canvas.toDataURL('image/png');link.click();
+      }catch(e){console.error('Export failed:',e);alert('Export failed. Please try again.');}
+      drawerEl.style.display='';toolbarEl.style.display='';
     };
   </script>
 </body>
