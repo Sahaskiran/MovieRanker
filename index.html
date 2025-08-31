@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Movie Tier List</title>
+<style>
+  :root{
+    --bg:#1f1f1f;
+    --board:#222;
+    --label-w:120px;
+    --row-h:80px;
+    --poster-h:90px;        /* normal drawer size */
+    --poster-h-small:60px;  /* small square size when in tier */
+    --a:#ff5c5c;
+    --b:#ffa661;
+    --c:#ffe164;
+    --d:#c9ff64;
+    --e:#a7ffb7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{height:100%;display:flex;flex-direction:column;padding:10px;gap:10px;}
+  .board{
+    height: 450px; /* Fixed height */
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    background:var(--board);
+    border-radius:8px;
+    padding:6px;
+    overflow: hidden; /* Prevent expansion */
+  }
+  .tier{
+    height: var(--row-h); /* Fixed height for each tier */
+    display:grid;
+    grid-template-columns:var(--label-w) 1fr;
+    gap:6px;
+  }
+  .label{
+    border-radius:8px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    text-transform:uppercase;
+    font-size:14px;
+  }
+  .label small{font-size:11px}
+  .dropzone{
+    background:#1a1a1a;
+    border-radius:8px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    align-content:flex-start;
+    padding:4px;
+    overflow:hidden;
+    height: 100%; /* Fill the tier height */
+  }
+  .drawer{
+    height:120px; /* Fixed drawer height */
+    display:flex;
+    gap:6px;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    background:#262626;
+    border-radius:8px;
+    padding:6px;
+  }
+  .poster{
+    height:var(--poster-h);
+    aspect-ratio:2/3;
+    background:#444;
+    border-radius:6px;
+    overflow:hidden;
+    cursor:grab;
+    flex:0 0 auto;
+    transition:all 0.2s ease;
+  }
+  .poster img{width:100%;height:100%;object-fit:cover;}
+  
+  /* Square images when in tier */
+  .in-tier{
+    height:var(--poster-h-small) !important;
+    width:var(--poster-h-small) !important;
+    aspect-ratio:1/1 !important; /* Force square shape */
+    flex: 0 0 auto;
+  }
+  
+  .A{background:var(--a)} 
+  .B{background:var(--b)} 
+  .C{background:var(--c);color:#222} 
+  .D{background:var(--d);color:#222} 
+  .E{background:var(--e);color:#222}
+  
+  .toolbar{display:flex;gap:6px;justify-content:flex-end;}
+  button{background:#2f2f2f;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;}
+  button:hover{filter:brightness(1.2)}
+  
+  .ghost{opacity:0.5;}
+</style>
+</head>
+<body>
+  <div class="wrap" id="captureArea">
+    <div class="board" id="board">
+      <div class="tier"><div class="label A">A<br><small>(BLOCKBUSTER)</small></div><div class="dropzone" data-tier="A"></div></div>
+      <div class="tier"><div class="label B">B<br><small>(SUPER)</small></div><div class="dropzone" data-tier="B"></div></div>
+      <div class="tier"><div class="label C">C<br><small>(AVERAGE)</small></div><div class="dropzone" data-tier="C"></div></div>
+      <div class="tier"><div class="label D">D<br><small>(TIME PASS)</small></div><div class="dropzone" data-tier="D"></div></div>
+      <div class="tier"><div class="label E">E<br><small>(WORST)</small></div><div class="dropzone" data-tier="E"></div></div>
+    </div>
+    <div class="drawer" id="drawer"></div>
+    <div class="toolbar">
+      <button id="resetBtn">Reset</button>
+      <button id="exportBtn">Export PNG</button>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    const POSTERS = [
+      'https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?w=500',
+      'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=500',
+      'https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?w=500',
+      'https://images.unsplash.com/photo-1495567720989-cebdbdd97913?w=500',
+      'https://images.unsplash.com/photo-1517602302552-471fe67acf66?w=500',
+      'https://images.unsplash.com/photo-1495567720989-cebdbdd97913?w=500',
+      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=500',
+      'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=500',
+      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500',
+      'https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=500',
+      'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=500',
+      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500'
+    ];
+    
+    const drawer=document.getElementById('drawer');
+    const zones=document.querySelectorAll('.dropzone');
+    
+    function makePoster(src){
+      const p=document.createElement('div');
+      p.className='poster';
+      p.draggable=true;
+      const img=document.createElement('img');
+      img.src=src;
+      p.appendChild(img);
+      
+      p.addEventListener('dragstart',e=>{
+        e.dataTransfer.setData('text/plain','poster');
+        p.classList.add('ghost');
+      });
+      
+      p.addEventListener('dragend',()=>{
+        p.classList.remove('ghost');
+      });
+      
+      return p;
+    }
+    
+    // Initialize posters in drawer
+    POSTERS.forEach(url=>drawer.appendChild(makePoster(url)));
+    
+    // Handle dropzone drops
+    zones.forEach(z=>{
+      z.addEventListener('dragover',e=>{
+        e.preventDefault();
+        z.style.background = '#2a2a2a'; // Visual feedback
+      });
+      
+      z.addEventListener('dragleave',()=>{
+        z.style.background = '#1a1a1a';
+      });
+      
+      z.addEventListener('drop',e=>{
+        e.preventDefault();
+        z.style.background = '#1a1a1a';
+        const dragged=document.querySelector('.poster.ghost');
+        if(dragged){
+          z.appendChild(dragged);
+          dragged.classList.remove('ghost');
+          dragged.classList.add('in-tier'); // Make it small and square
+        }
+      });
+    });
+    
+    // Handle drawer drops (returning items)
+    drawer.addEventListener('dragover',e=>{
+      e.preventDefault();
+      drawer.style.background = '#333';
+    });
+    
+    drawer.addEventListener('dragleave',()=>{
+      drawer.style.background = '#262626';
+    });
+    
+    drawer.addEventListener('drop',e=>{
+      e.preventDefault();
+      drawer.style.background = '#262626';
+      const dragged=document.querySelector('.poster.ghost');
+      if(dragged){
+        drawer.appendChild(dragged);
+        dragged.classList.remove('ghost');
+        dragged.classList.remove('in-tier'); // Restore to normal size
+      }
+    });
+    
+    // Reset functionality
+    document.getElementById('resetBtn').onclick=()=>{
+      document.querySelectorAll('.poster').forEach(p=>{
+        drawer.appendChild(p);
+        p.classList.remove('in-tier');
+      });
+    };
+    
+    // Export functionality
+    document.getElementById('exportBtn').onclick=async()=>{
+      const capture=document.getElementById('captureArea');
+      const drawerEl=document.querySelector('.drawer');
+      const toolbarEl=document.querySelector('.toolbar');
+      
+      // Hide drawer and toolbar for clean export
+      drawerEl.style.display='none';
+      toolbarEl.style.display='none';
+      
+      await new Promise(r=>setTimeout(r,100)); // Wait for layout
+      
+      try {
+        const canvas=await html2canvas(capture,{
+          backgroundColor:'#1f1f1f',
+          useCORS:true,
+          scale:2,
+          logging:false
+        });
+        
+        const link=document.createElement('a');
+        link.download='tier-list.png';
+        link.href=canvas.toDataURL('image/png');
+        link.click();
+      } catch(e) {
+        console.error('Export failed:', e);
+        alert('Export failed. Please try again.');
+      }
+      
+      // Restore drawer and toolbar
+      drawerEl.style.display='';
+      toolbarEl.style.display='';
+    };
+  </script>
+</body>
+</html>
